@@ -718,3 +718,7 @@ iframe {border: 0}
 
 /* AIChat, DeepChat */
 .exf-inputcustom > deep-chat {border-color: transparent !important;}
+/* Keep the chat fitted below the toolbar, even after its resize script sets a pixel height. */
+.exf-inputcustom-panel > .exf-inputcustom-content > .deep-chat-wrapper > deep-chat {
+    height: 100% !important;
+}
