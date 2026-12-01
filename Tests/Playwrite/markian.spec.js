@@ -583,6 +583,117 @@ test('removal disposes owned instances and a reused ID receives fresh source', a
     await expect(page.locator('#viewer [data-markian-viewer]')).toHaveCount(1);
 });
 
+// The page is reloaded for every test, so hosts created here need no cleanup. Each scenario has its own test
+// because a failed combined test would not say which part of the contract broke.
+test.describe('fnOnDetach', () => {
+    test.beforeEach(async ({page}) => {
+        await page.evaluate(() => {
+            window.detachCalls = [];
+            // MutationObserver callbacks are microtasks: one macrotask is enough for them to run
+            window.tick = () => new Promise(resolve => setTimeout(resolve));
+            window.createDetachHost = (id, markdown, fnOnDetach) => {
+                const host = document.createElement('div');
+                host.id = id;
+                host.style.height = '300px';
+                document.body.append(host);
+                const handle = MarkianAdapter.mount(host, {markdown}, false, null, true, fnOnDetach === undefined
+                    ? (sDraft, oHandle) => window.detachCalls.push({sDraft, sameHandle: oHandle === handle})
+                    : fnOnDetach);
+                return {host, handle};
+            };
+        });
+    });
+
+    test('reports the value queued before readiness', async ({page}) => {
+        const calls = await page.evaluate(async () => {
+            const {host, handle} = createDetachHost('detach-early', '# Initial');
+            handle.set('# Pending');
+            host.remove();
+            await handle.ready.catch(() => {});
+            await tick();
+            return detachCalls;
+        });
+        expect(calls).toEqual([{sDraft: '# Pending', sameHandle: true}]);
+    });
+
+    test('reports an edit made after readiness exactly once', async ({page}) => {
+        const result = await page.evaluate(async () => {
+            const {host, handle} = createDetachHost('detach-edited', '# Initial');
+            await handle.ready;
+            handle.set('# Changed');
+            await tick();
+            host.remove();
+            await tick();
+            // Further mutations after the detach must not report again
+            document.body.append(document.createElement('div'));
+            await tick();
+            return {calls: detachCalls, destroyed: host._exfMarkian === undefined};
+        });
+        expect(result.calls).toEqual([{sDraft: '# Changed', sameHandle: true}]);
+        expect(result.destroyed).toBe(true);
+    });
+
+    test('is not called for explicit disposal or mounting again on the same host', async ({page}) => {
+        const calls = await page.evaluate(async () => {
+            const destroyed = createDetachHost('detach-destroyed', '# Destroyed');
+            await destroyed.handle.ready;
+            destroyed.handle.destroy();
+            destroyed.host.remove();
+            const remounted = createDetachHost('detach-remounted', '# Remounted');
+            await remounted.handle.ready;
+            const second = MarkianAdapter.mount(remounted.host, {markdown: '# Second'}, false);
+            await second.ready;
+            remounted.host.remove();
+            await tick();
+            return detachCalls;
+        });
+        expect(calls).toEqual([]);
+    });
+
+    test('does not treat a host moved within the document as a detach', async ({page}) => {
+        const result = await page.evaluate(async () => {
+            const {host, handle} = createDetachHost('detach-moved', '# Moved');
+            await handle.ready;
+            host.remove();
+            document.body.append(host);
+            await tick();
+            return {calls: detachCalls, alive: host._exfMarkian === handle && handle.get() === '# Moved'};
+        });
+        expect(result.calls).toEqual([]);
+        expect(result.alive).toBe(true);
+    });
+
+    test('falls back to the initial value for an unreadable instance and still destroys the handle', async ({page}) => {
+        const result = await page.evaluate(async () => {
+            const {host, handle} = createDetachHost('detach-broken', '# Broken');
+            await handle.ready;
+            handle.instance.get = () => { throw new Error('broken'); };
+            host.remove();
+            await tick();
+            return {calls: detachCalls, destroyed: host._exfMarkian === undefined};
+        });
+        expect(result.calls).toEqual([{sDraft: '# Broken', sameHandle: true}]);
+        expect(result.destroyed).toBe(true);
+    });
+
+    test('destroys the handle even if the callback throws', async ({page}) => {
+        const result = await page.evaluate(async () => {
+            const errors = [];
+            const onError = oEvent => { oEvent.preventDefault(); errors.push(oEvent.message); };
+            window.addEventListener('error', onError);
+            const {host, handle} = createDetachHost('detach-throwing', '# Throwing', () => { throw new Error('callback failed'); });
+            await handle.ready;
+            host.remove();
+            await tick();
+            window.removeEventListener('error', onError);
+            return {errors, destroyed: host._exfMarkian === undefined};
+        });
+        expect(result.destroyed).toBe(true);
+        expect(result.errors).toHaveLength(1);
+        expect(result.errors[0]).toContain('callback failed');
+    });
+});
+
 test('phone dialog fills columns and reserves wrapped buttons below its header and tabs', async ({page}) => {
     await page.addScriptTag({url: '/bower-asset/jquery/dist/jquery.min.js'});
     await page.addScriptTag({url: '/salt/jeasyui/jquery.easyui.min.js'});
