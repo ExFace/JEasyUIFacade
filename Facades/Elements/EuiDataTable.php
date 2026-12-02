@@ -813,6 +813,9 @@ JS;
         return $grid_head;
     }
     
+    /**
+     * Builds the row double-click handler and clears incidental text selection when an action runs.
+     */
     protected function buildJsInitOptionOnDblClickRow() : string
     {
         $dblclick_buttons = $this->getWidget()->getButtonsBoundToMouseAction(EXF_MOUSE_ACTION_DOUBLE_CLICK);
@@ -826,6 +829,14 @@ JS;
                 $js .= <<<JS
 
                         if ({$btnEl->buildJsClickFunctionName()}() !== false) {
+                            const oSelection = this.ownerDocument.getSelection();
+                            if (oSelection?.rangeCount && !oSelection.isCollapsed) {
+                                const domRow = $(oSelection.getRangeAt(0).commonAncestorContainer).closest('tr.datagrid-row')[0];
+                                if (domRow?.getAttribute('datagrid-row-index') === String(index)
+                                    && domRow.closest('.datagrid-wrap') === $(this).{$this->getElementType()}('getPanel')[0]) {
+                                    oSelection.removeAllRanges();
+                                }
+                            }
                             return;
                         }
 JS;

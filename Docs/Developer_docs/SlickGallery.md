@@ -10,3 +10,5 @@
 ## Regression checks
 
 Open the pending attachment editor and verify that the filename is prefilled. Cancel must discard changes; Save must update only the pending row. Close and reopen the parent dialog and confirm the next attachment editor uses the current row, not a stale popup.
+
+Double-click a word in a ticket-table cell to open its edit dialog. The row action should clear the text selected by the double-click so it does not become the browser's paste target. Dragging to select and copy table text still works.
