@@ -82,9 +82,10 @@ ul.nav_menu li.active a.current {color: white; background: #6caef5}
 .exf-display *, .exf-inline-group * {text-align: initial;}
 .exf-display > label, .exf-display > .exf-labeled-item {vertical-align: top}
 .exf-display {overflow: hidden;}
-.exf-display:hover, .exf-display:focus-within {overflow: visible; position: relative; z-index: 1;}
-.exf-widget-group:has(.exf-display:is(:hover, :focus-within)),
-.panel:has(> .exf-widget-group .exf-display:is(:hover, :focus-within)) {overflow: visible !important; z-index: 1;}
+.exf-display:not(.exf-markdown):hover, .exf-display:not(.exf-markdown):focus-within {overflow: visible; position: relative; z-index: 1;}
+.exf-widget-group:has(.exf-display:not(.exf-markdown):is(:hover, :focus-within)),
+.panel:has(> .exf-widget-group .exf-display:not(.exf-markdown):is(:hover, :focus-within)) {overflow: visible !important; z-index: 1;}
+.exf-display.exf-markdown {overflow: auto;}
 @media (hover: none) {
     .exf-display {overflow: auto;}
 }
