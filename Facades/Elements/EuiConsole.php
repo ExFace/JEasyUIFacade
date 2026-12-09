@@ -17,6 +17,8 @@ class EuiConsole extends EuiAbstractElement
 {
     use EuiPanelWrapperTrait;
     
+    private ?bool $privilegedModeAvailable = null;
+    
     /**
      * 
      * {@inheritDoc}
@@ -40,11 +42,55 @@ class EuiConsole extends EuiAbstractElement
      * @see \exface\JEasyUIFacade\Facades\Elements\EuiAbstractElement::buildHtml()
      */
     public function buildHtml(){
+        $footer = '';
         if ($this->getWidget()->hasCommandPresets() === true) {
-            return $this->buildHtmlPanelWrapper($this->buildHtmlTerminal(), $this->buildHtmlCommandPresetButtons());
+            $footer .= $this->buildHtmlCommandPresetButtons();
+        }
+        if ($this->isPrivilegedModeAvailable() === true) {
+            $footer .= $this->buildHtmlPrivilegedMode();
+        }
+        if ($footer !== '') {
+            return $this->buildHtmlPanelWrapper($this->buildHtmlTerminal(), $footer);
         } else {
             return $this->buildHtmlTerminal();
         }
+    }
+    
+    /**
+     * Returns TRUE if the privileged mode controls are to be shown - cached per element.
+     * 
+     * WHY CACHED: the check involves the authorization point and is needed for the HTML and the JS.
+     * 
+     * @return bool
+     */
+    protected function isPrivilegedModeAvailable() : bool
+    {
+        if ($this->privilegedModeAvailable === null) {
+            $this->privilegedModeAvailable = $this->getWidget()->isPrivilegedModeAvailable();
+        }
+        return $this->privilegedModeAvailable;
+    }
+    
+    /**
+     * Builds the privileged mode button.
+     * 
+     * WHY NO STATUS TEXT HERE: the footer is often full of preset buttons. Extra text made the button wrap
+     * into an invisible second line. The remaining time is shown in the terminal prompt instead - right
+     * where the user types the commands (see PrivilegedModePromptPrefix()).
+     * 
+     * @return string
+     */
+    protected function buildHtmlPrivilegedMode() : string
+    {
+        $caption = $this->escapeString($this->translate('WIDGET.CONSOLE.PRIVILEGED_MODE.SWITCH_ON'), false, true);
+        $hint = $this->buildHintText($this->translate('WIDGET.CONSOLE.PRIVILEGED_MODE.HINT'));
+        return <<<HTML
+
+    <span style="float: right; white-space: nowrap;">
+        <a href="#" id="{$this->getId()}_privileged_btn" class="easyui-linkbutton" title="{$hint}" data-options="plain: true" onclick="javascript: {$this->buildJsFunctionPrefix()}PrivilegedModeToggle(); return false;">{$caption}</a>
+    </span>
+
+HTML;
     }
     
     /**
@@ -236,6 +282,8 @@ JS;
         foreach ($this->getWidget()->getCommandPresets() as $nr => $preset) {
             $presetActions .= $this->buildJsPresetButtonFunction($nr, $preset);
         }
+        
+        $privilegedModeJs = $this->isPrivilegedModeAvailable() ? $this->buildJsPrivilegedMode($consoleFacade) : '';
             
         return <<<JS
 
@@ -317,6 +365,8 @@ function {$this->buildJsFunctionPrefix()}ExecuteCommandsJson(commandsarray, term
 
 {$presetActions}
 
+{$privilegedModeJs}
+
 // Initialize the terminal emulator
 $(function(){
     $('#{$this->getId()}').data('cwd', "{$this->getWidget()->getWorkingDirectoryPath()}");
@@ -336,15 +386,139 @@ JS;
     }
         
     /**
+     * Builds the JS to switch privileged mode on and off and to show its remaining time.
+     * 
+     * The server decides everything (see WebConsoleFacade::performPrivilegedModeRequest()). The client only
+     * asks and shows the state.
+     * 
+     * @param WebConsoleFacade $consoleFacade
+     * @return string
+     */
+    protected function buildJsPrivilegedMode(WebConsoleFacade $consoleFacade) : string
+    {
+        return <<<JS
+
+/**
+ * Asks the server to switch privileged mode on/off or for its state and updates the controls.
+ *
+ * @return jqXHR
+ */
+function {$this->buildJsFunctionPrefix()}PrivilegedModeRequest(sOperation) {
+    return $.ajax({
+        type: 'POST',
+        url: '{$consoleFacade->buildUrlToFacade(true)}',
+        dataType: 'json',
+        data: {
+            page: '{$this->getWidget()->getPage()->getAliasWithNamespace()}',
+            widget: '{$this->getWidget()->getId()}',
+            privileged_mode: sOperation
+        },
+        headers: {
+            'Cache-Control': 'no-cache'
+        }
+    }).done(function(oState){
+        {$this->buildJsFunctionPrefix()}PrivilegedModeRender(oState);
+    }).fail(function(jqXHR){
+        var oState = jqXHR.responseJSON;
+        if (oState && oState.error) {
+            {$this->buildJsFunctionPrefix()}PrivilegedModeRender(oState);
+            $('#{$this->getId()}').terminal().error(oState.error);
+        } else {
+            {$this->buildJsShowErrorAjax('jqXHR')}
+        }
+    });
+}
+
+/**
+ * Switches privileged mode on or off.
+ */
+function {$this->buildJsFunctionPrefix()}PrivilegedModeToggle() {
+    var bActive = $('#{$this->getId()}').data('privilegedActive') === true;
+    {$this->buildJsFunctionPrefix()}PrivilegedModeRequest(bActive ? 'off' : 'on');
+}
+
+/**
+ * Shows the state received from the server: button caption, red frame, remaining time in the prompt.
+ *
+ * The countdown is only a display. When it reaches 0, the server is asked for the real state.
+ */
+function {$this->buildJsFunctionPrefix()}PrivilegedModeRender(oState) {
+    var jqConsole = $('#{$this->getId()}');
+    var jqBtn = $('#{$this->getId()}_privileged_btn');
+    var bActive = oState.active === true;
+    var fnSetLabel = function(sLabel) {
+        jqConsole.data('privilegedLabel', sLabel);
+        // Only update an initialized terminal - calling terminal() on the plain div would create a new one
+        if (jqConsole.hasClass('terminal')) {
+            jqConsole.terminal().set_prompt({$this->getStyledPrompt("jqConsole.data('cwd')")});
+        }
+    };
+    clearInterval(jqConsole.data('privilegedTimer'));
+    jqConsole.data('privilegedActive', bActive);
+    if (bActive) {
+        var iEnd = Date.now() + oState.seconds_left * 1000;
+        var fnTick = function() {
+            // Stop counting if the console is gone (e.g. its dialog was closed)
+            if (! document.body.contains(jqConsole[0])) {
+                clearInterval(jqConsole.data('privilegedTimer'));
+                return;
+            }
+            var iLeft = Math.max(0, Math.round((iEnd - Date.now()) / 1000));
+            if (iLeft <= 0) {
+                clearInterval(jqConsole.data('privilegedTimer'));
+                {$this->buildJsFunctionPrefix()}PrivilegedModeRequest('status');
+                return;
+            }
+            var sTime = Math.floor(iLeft / 60) + ':' + ('0' + (iLeft % 60)).slice(-2);
+            fnSetLabel({$this->escapeString($this->translate('WIDGET.CONSOLE.PRIVILEGED_MODE.ACTIVE'))}.replace('%time%', sTime));
+        };
+        fnTick();
+        jqConsole.data('privilegedTimer', setInterval(fnTick, 1000));
+        jqConsole.css('box-shadow', 'inset 0 0 0 3px #c00');
+    } else {
+        fnSetLabel('');
+        jqConsole.css('box-shadow', '');
+    }
+    jqBtn.linkbutton({text: bActive ? {$this->escapeString($this->translate('WIDGET.CONSOLE.PRIVILEGED_MODE.SWITCH_OFF'))} : {$this->escapeString($this->translate('WIDGET.CONSOLE.PRIVILEGED_MODE.SWITCH_ON'))}});
+    // The caption has a different length now. If the footer wraps, let the panel measure it again, so the
+    // second line does not end up hidden below the panel.
+    var jqPanel = jqConsole.parent();
+    if (jqPanel.data('panel')) {
+        jqPanel.panel('resize');
+    }
+}
+
+/**
+ * Returns the privileged mode marker for the terminal prompt (e.g. "PRIVILEGED 14:59") or an empty string.
+ */
+function {$this->buildJsFunctionPrefix()}PrivilegedModePromptPrefix() {
+    var sLabel = $('#{$this->getId()}').data('privilegedLabel');
+    return sLabel ? '[[b;red;]' + sLabel + '] ' : '';
+}
+
+// The mode lives in the server session, so it may still be active after a page reload
+$(function(){
+    {$this->buildJsFunctionPrefix()}PrivilegedModeRequest('status');
+});
+
+JS;
+    }
+    
+    /**
      * Styles the prompt string.
      * See https://terminal.jcubic.pl/api_reference.php for allowed syntax 
+     * 
+     * In consoles with privileged mode, the prompt starts with the privileged mode marker while the mode
+     * is active.
      *
      * @param string $prompt
      * @return string
      */
     protected function getStyledPrompt(string $prompt) :string
     {
-        return "'[[;aqua;]' + " . $prompt . " + '> ]'";
+        // Show the privileged mode marker in front of the prompt, where the user types the commands
+        $prefix = $this->isPrivilegedModeAvailable() ? $this->buildJsFunctionPrefix() . "PrivilegedModePromptPrefix() + " : '';
+        return $prefix . "'[[;aqua;]' + " . $prompt . " + '> ]'";
     }
     
     /**
