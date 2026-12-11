@@ -19,8 +19,18 @@ class EuiStateInputSelect extends EuiInputSelect
     protected function getSelectableOptions() : array
     {
         $widget = $this->getWidget();
+        $options = $widget->getSelectableOptions();
+        $map = $widget->getReachableStateIds();
         $value = $widget->getValueWithDefaults();
-        $currentState = (is_scalar($value) && ! is_bool($value)) ? (string) $value : null;
-        return $widget->filterOptionsByState($widget->getSelectableOptions(), $currentState);
+        $reachable = $map[(is_scalar($value) && ! is_bool($value)) ? (string) $value : ''] ?? null;
+        if ($reachable === null) {
+            return $options;
+        }
+        return array_filter($options, function($key) use ($reachable) {
+            $key = (string) $key;
+            return $key === '' 
+                || $key === EXF_LOGICAL_NULL 
+                || ! empty(array_intersect(array_map('trim', explode(',', $key)), $reachable));
+        }, ARRAY_FILTER_USE_KEY);
     }
 }
