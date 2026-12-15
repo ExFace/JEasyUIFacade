@@ -198,6 +198,7 @@ JS;
                                 data: {$configurator_element->buildJsDataGetter()}
                             }, ({$oParamsJs} || {}));
                             {$configurator_element->buildJsOnBeforeLoadAddSorters('oLoadParams')}
+                            {$this->buildJsDataLoaderParams('oLoadParams')}
                             return oLoadParams;
                         }(),
 						success: function(data){
@@ -214,6 +215,19 @@ JS;
 JS;
         
         return $output;
+    }
+
+    /**
+     * Returns JS to add custom parameters to the data request right before it is sent.
+     * 
+     * Override this method to send additional data - e.g. unsaved user input as `prefill`.
+     * 
+     * @param string $oLoadParamsJs
+     * @return string
+     */
+    protected function buildJsDataLoaderParams(string $oLoadParamsJs) : string
+    {
+        return '';
     }
     
     /**
