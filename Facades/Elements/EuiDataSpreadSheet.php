@@ -65,6 +65,20 @@ JS;
     {
         return $this->buildJsDataSetter($dataJs);
     }
+
+    /**
+     * Sends the current rows as user input `prefill` if there are unsaved changes.
+     * 
+     * The read action decides, whether to merge them (e.g. `ReadData` with `join_data_sheet: "[#~task:prefill#]"`).
+     * Without merging, a refresh still drops unsaved changes as before.
+     * 
+     * {@inheritDoc}
+     * @see EuiDataElementTrait::buildJsDataLoaderParams()
+     */
+    protected function buildJsDataLoaderParams(string $oLoadParamsJs) : string
+    {
+        return $this->buildJsUserInputPrefillAdder($oLoadParamsJs);
+    }
     
     /**
      * 
