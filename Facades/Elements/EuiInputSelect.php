@@ -42,7 +42,7 @@ class EuiInputSelect extends EuiInput
         $selected_cnt = count($selected_vals);
         $multiselect = $this->getWidget()->getMultiSelect();
         $widgetValue = $this->getWidget()->getValueWithDefaults();
-        foreach ($widget->getSelectableOptions() as $value => $text) {
+        foreach ($this->getSelectableOptions() as $value => $text) {
             if ($multiselect === true && $selected_cnt > 1 && $value !== '' && !is_null($value)) {
                 $selected = in_array($value, $selected_vals);
             } else {
@@ -172,12 +172,22 @@ JS;
             return null;
         }
         $val = (string) $val;
-        foreach (array_keys($widget->getSelectableOptions()) as $key) {
+        foreach (array_keys($this->getSelectableOptions()) as $key) {
             if (strcasecmp($val, (string) $key) === 0) {
                 return null;
             }
         }
         return $val;
+    }
+    
+    /**
+     * Returns the options to render - override to customize them for the current context
+     * 
+     * @return array
+     */
+    protected function getSelectableOptions() : array
+    {
+        return $this->getWidget()->getSelectableOptions();
     }
     
     /**
