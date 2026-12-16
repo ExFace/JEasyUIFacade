@@ -118,6 +118,10 @@
 	"LIBS.JSONEDITOR.JS": "npm-asset/jsoneditor/dist/jsoneditor.min.js",
 	"LIBS.JSONEDITOR.CSS": "npm-asset/jsoneditor/dist/jsoneditor.min.css",
 	"LIBS.JSONEDITOR.PICOMODAL": "npm-asset/picomodal/src/picoModal.js",
+	"LIBS.NODEEDITOR.X6.JS": "npm-asset/antv--x6/dist/x6.min.js",
+	"LIBS.NODEEDITOR.DAGRE.JS": "npm-asset/dagrejs--dagre/dist/dagre.min.js",
+	"LIBS.NODEEDITOR.JS": "exface/core/Facades/AbstractAjaxFacade/js/nodeEditor/exfNodeEditor.js",
+	"LIBS.NODEEDITOR.CSS": "exface/core/Facades/AbstractAjaxFacade/js/nodeEditor/exfNodeEditor.css",
 	
 	"LIBS.LEAFLET.CSS": "npm-asset/leaflet/dist/leaflet.css",
 	"LIBS.LEAFLET.JS": "npm-asset/leaflet/dist/leaflet.js",
