@@ -67,17 +67,16 @@ JS;
     }
 
     /**
-     * Sends the current rows as user input `prefill` if there are unsaved changes.
+     * Remembers the current rows before the data is reloaded if the spreadsheet merges unsaved user data.
      * 
-     * The read action decides, whether to merge them (e.g. `ReadData` with `join_data_sheet: "[#~task:prefill#]"`).
-     * Without merging, a refresh still drops unsaved changes as before.
+     * See `lazy_loading_merges_user_data` of the `DataSpreadSheet`.
      * 
      * {@inheritDoc}
      * @see EuiDataElementTrait::buildJsDataLoaderParams()
      */
     protected function buildJsDataLoaderParams(string $oLoadParamsJs) : string
     {
-        return $this->buildJsUserInputPrefillAdder($oLoadParamsJs);
+        return $this->buildJsUserInputRemember();
     }
     
     /**
