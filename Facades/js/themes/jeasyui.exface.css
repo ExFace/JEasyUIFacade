@@ -65,6 +65,17 @@ ul.nav_menu li.active a.current {color: white; background: #6caef5}
 .exf-data-header.panel-body {background: #f5f5f5;}
 .dialog-button .exf-toolbar {padding: 0; display: flow-root;}
 
+/* NodeEditor toolbar: look like plain jEasyUI buttons, the save button is promoted when there are unsaved changes */
+.exf-nodeeditor {--exf-ne-btn-promoted: #0e2d5f; --exf-ne-btn-color: #0e2d5f; --exf-ne-btn-hover-bg: #eaf2ff; --exf-ne-btn-hover-border: #b7d2ff; --exf-ne-btn-hover-color: #404040;}
+.exf-nodeeditor .exf-ne-toolbar {padding: 5px 2px; min-height: 26px;}
+.exf-nodeeditor .exf-ne-toolbar .exf-ne-btn {min-width: 26px; height: 26px; padding: 0 4px; border: 1px solid transparent; border-radius: 2px; background: transparent; color: var(--exf-ne-btn-color); font-size: 14px;}
+.exf-nodeeditor .exf-ne-toolbar .exf-ne-btn:hover:not(:disabled) {background: var(--exf-ne-btn-hover-bg); border-color: var(--exf-ne-btn-hover-border); color: var(--exf-ne-btn-hover-color);}
+.exf-nodeeditor .exf-ne-toolbar .exf-ne-btn:disabled {opacity: 0.5; color: var(--exf-ne-btn-color); cursor: default;}
+.exf-nodeeditor .exf-ne-toolbar .exf-ne-btn:focus-visible {outline: 1px dotted #0000ff; outline-offset: -2px;}
+.exf-nodeeditor .exf-ne-toolbar .exf-ne-btn-save.exf-ne-btn-active {background: var(--exf-ne-btn-promoted); border-color: var(--exf-ne-btn-promoted); color: #fff;}
+.exf-nodeeditor .exf-ne-toolbar .exf-ne-btn-save.exf-ne-btn-active:hover:not(:disabled) {background: var(--exf-ne-btn-hover-bg); border-color: var(--exf-ne-btn-hover-border); color: var(--exf-ne-btn-hover-color);}
+.exf-nodeeditor .exf-ne-toolbar .exf-ne-toolbar-label {color: #404040;}
+
 /* Inputs */
 .exf-inputtext, .exf-input-markdown, .exf-commentsfeed, .slick-carousel {--exf-input-focus-color: #0e2d5f;}
 .exf-inputtext textarea {border-radius: 0;}
