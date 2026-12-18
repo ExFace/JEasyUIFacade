@@ -43,7 +43,12 @@ ul.nav_menu a:hover {background-color: #6200ee; color: white}
 .l-btn-plain.exf-svg-icon svg {fill: #6200ee;}
 
 /* Inputs */
-.exf-inputtext, .exf-input-markdown, .exf-commentsfeed {--exf-input-focus-color: #6200ee;}
+.exf-inputtext, .exf-input-markdown, .exf-commentsfeed, .slick-carousel {--exf-input-focus-color: #6200ee;}
+.slick-carousel {
+    --exf-gallery-focus-outline: none;
+    --exf-gallery-focus-shadow: inset 0 -1px var(--exf-input-focus-color);
+    --exf-gallery-selection-color: #e1e1e1;
+}
 .exf-input-markdown .markian {
 	--exf-markian-border: #dfdfdf;
 	--exf-markian-field-border: #c2c2c2;

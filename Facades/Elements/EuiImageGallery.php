@@ -28,6 +28,9 @@ class EuiImageGallery extends EuiData
     public function buildHtmlHeadTags()
     {
         $headers = array_merge(parent::buildHtmlHeadTags(), $this->buildHtmlHeadTagsSlick());
+        if ($editor = $this->getUploadEditorElement()) {
+            $headers = array_merge($headers, $editor->buildHtmlHeadTags());
+        }
         
         return $headers;
     }
@@ -40,6 +43,11 @@ class EuiImageGallery extends EuiData
         if ($this->getWidget()->getHideHeader()) {
             $gridItemClass .= ' exf-data-hide-header';
         }
+        $editorHtml = '';
+        if ($editor = $this->getUploadEditorElement()) {
+            $editor->getWidget()->setHideFooter(true);
+            $editorHtml = '<div class="exf-gallery-upload-editor" style="display:none">' . $editor->buildHtml() . '</div>';
+        }
         $panel = <<<HTML
 
 <div class="exf-grid-item {$gridItemClass}" style="width:{$this->getWidth()};min-width:{$this->getMinWidth()};padding:{$this->getPadding()};box-sizing:border-box;">
@@ -48,6 +56,7 @@ class EuiImageGallery extends EuiData
         <div style="height:{$this->getHeight()}; width: 100%">
     	   {$this->buildHtmlCarousel()}
         </div>
+        {$editorHtml}
     </div>
 </div>
 
@@ -64,7 +73,9 @@ HTML;
 
     function {$this->buildJsFunctionPrefix()}_init(){
         {$this->buildJsSlickInit()}
+        {$this->buildJsGalleryDoubleClickActions()}
         {$this->buildJsUploaderInit("$('#{$this->getIdOfSlick()}')")};
+        {$this->buildJsGalleryUploadEditor()}
     }
     
     {$this->buildJsDataLoadFunction()}
@@ -74,6 +85,30 @@ HTML;
         {$this->buildJsDataLoadFunctionName()}();
     }, 0);
 
+JS;
+    }
+
+    /**
+     * Runs configured double-click buttons in priority order, like the jEasyUI data table.
+     */
+    protected function buildJsGalleryDoubleClickActions() : string
+    {
+        $actionsJs = '';
+        foreach ($this->getWidget()->getButtonsBoundToMouseAction(EXF_MOUSE_ACTION_DOUBLE_CLICK) as $button) {
+            $clickFunction = $this->getFacade()->getElement($button)->buildJsClickFunctionName();
+            $actionsJs .= "if ({$clickFunction}() !== false) { return; }\n";
+        }
+        if ($actionsJs === '') {
+            return '';
+        }
+
+        return <<<JS
+        $('#{$this->getIdOfSlick()}').on('dblclick.exfGalleryAction', '.slick-slide.imagecarousel-item', function(oEvent) {
+            if ($(oEvent.target).closest('button').length) {
+                return;
+            }
+            {$actionsJs}
+        });
 JS;
     }
     
@@ -112,6 +147,7 @@ JS;
     }(param);
 
     if (checkOnBeforeLoad === false) {
+        $('#{$this->getIdOfSlick()}').data('_loading', 0);
         {$this->buildJsBusyIconHide()}
         return;
     }
@@ -122,19 +158,17 @@ JS;
        url: "{$this->getAjaxUrl()}",
        data: param,
        method: 'POST',
-       success: function(json){
+       success: function(json, sStatus, jqXHR){
 			try {
                 var carousel = $('#{$this->getIdOfSlick()}');
 
-                {$this->buildJsLoadFilterHandleWidgetLinks('json.rows')}
+                {$this->buildJsLoadFilterHandleWidgetLinks('json')}
                     
                 {$this->buildJsSlickSlidesFromData('carousel', 'json')}
                 
-		        {$this->buildJsBusyIconHide()}
-		        $('#{$this->getIdOfSlick()}').data('_loading', 0);
-			} catch (err) {
-                console.error(err);
+            } finally {
 				{$this->buildJsBusyIconHide()}
+                $('#{$this->getIdOfSlick()}').data('_loading', 0);
 			}
 		},
 		error: function(jqXHR, textStatus,errorThrown){
@@ -151,26 +185,142 @@ JS;
      *
      * @see SlickGalleryTrait::buildJsUploadSend()
      */
-    protected function buildJsUploadSend(string $oParamsJs, string $onUploadCompleteJs) : string
+    protected function buildJsUploadSend(string $oParamsJs, string $onUploadCompleteJs, string $onUploadErrorJs, string $fnUploadProgressJs) : string
     {
         return <<<JS
 
-                {$this->buildJsLoadFilterHandleWidgetLinks('oParams.data')}                
+                const oUploadData = {$oParamsJs}.data;
+                {$this->buildJsLoadFilterHandleWidgetLinks('oUploadData')}
 
                 $.ajax({
                     url: "{$this->getAjaxUrl()}",
                     data: $oParamsJs,
                     method: 'POST',
+                    dataType: 'json',
+                    xhr: function() {
+                        const oXhr = $.ajaxSettings.xhr();
+                        oXhr.upload?.addEventListener('progress', {$fnUploadProgressJs});
+                        return oXhr;
+                    },
                     success: function(json){
-                        {$onUploadCompleteJs}
+                        if (json && json.success !== undefined) {
+                            {$onUploadCompleteJs}
+                        } else {
+                            {$onUploadErrorJs}
+                            {$this->buildJsShowErrorAjax('jqXHR')}
+                        }
             		},
             		error: function(jqXHR, textStatus,errorThrown){
-                        {$this->buildJsBusyIconHide()}
+                        {$onUploadErrorJs}
                         {$this->buildJsShowErrorAjax('jqXHR')}
-                        {$this->buildJsRefresh(true)}
             		}
             	});
 
+JS;
+    }
+
+    /**
+     * Opens the metadata editor next to the pending slide's edit button and updates the row locally.
+     */
+    protected function buildJsGalleryUploadEditor() : string
+    {
+        $editor = $this->getUploadEditorElement();
+        if ($editor === null) {
+            return '';
+        }
+        $translator = $this->getWorkbench()->getCoreApp()->getTranslator();
+        $saveJs = $this->escapeString($translator->translate('ACTION.SAVEDATA.NAME'));
+        $cancelJs = $this->escapeString($translator->translate('ACTION.GENERIC.CANCEL'));
+        $titleJs = $this->escapeString($editor->getWidget()->getCaption());
+        return <<<JS
+        (function() {
+            const jqGallery = $('#{$this->getIdOfSlick()}');
+            const jqEditor = jqGallery.closest('#{$this->getIdOfSlick()}_wrapper').children('.exf-gallery-upload-editor');
+            if (!jqEditor.length) {
+                console.error('Missing upload editor for gallery {$this->getIdOfSlick()}');
+                return;
+            }
+            let oEditedRow;
+            let domAnchor;
+            {$editor->buildJs()}
+            const fnInitEditor = function() {
+                jqEditor.dialog({
+                    title: {$titleJs},
+                    closed: true,
+                    modal: false,
+                    draggable: false,
+                    resizable: false,
+                    width: 420,
+                    buttons: [{
+                        text: {$cancelJs},
+                        handler: function() { jqEditor.dialog('close'); }
+                    }, {
+                        text: {$saveJs},
+                        handler: function() {
+                            if (!{$editor->buildJsValidator()}) {
+                                {$editor->buildJsValidationError()}
+                                return;
+                            }
+                            $.extend(oEditedRow, ({$editor->buildJsDataGetter()}).rows[0]);
+                            jqEditor.dialog('close');
+                        }
+                    }],
+                    onClose: function() {
+                        oEditedRow = null;
+                        if (domAnchor?.isConnected) {
+                            domAnchor.focus({preventScroll: true});
+                        }
+                        domAnchor = null;
+                    }
+                });
+                jqGallery.data('_exfGalleryEditor', jqEditor);
+            };
+            jqGallery.off('click.exfGalleryEditor').on('click.exfGalleryEditor', '.exf-gallery-edit', function() {
+                const iIndex = $(this).closest('.slick-slide').index();
+                oEditedRow = jqGallery.data({$this->getJqDataProperty()})?.rows?.[iIndex];
+                if (!oEditedRow) {
+                    return;
+                }
+                domAnchor = this;
+                if (!jqEditor.data('dialog')) {
+                    fnInitEditor();
+                }
+                jqEditor.dialog('open');
+                {$editor->buildJsResetter()};
+                {$editor->buildJsDataSetter('{rows: [oEditedRow]}')};
+                const jqWindow = jqEditor.dialog('dialog').addClass('exf-gallery-editor-popover');
+                const oAnchor = domAnchor.getBoundingClientRect();
+                const iHeight = jqWindow.outerHeight();
+                const iLeft = Math.max(0, Math.min(oAnchor.left, window.innerWidth - jqWindow.outerWidth()));
+                const bAbove = oAnchor.bottom + iHeight + 8 > window.innerHeight;
+                const iTop = bAbove ? Math.max(0, oAnchor.top - iHeight - 8) : oAnchor.bottom + 8;
+                jqWindow.toggleClass('exf-gallery-editor-above', bAbove)
+                    .css('--exf-gallery-editor-anchor', (oAnchor.left + oAnchor.width / 2 - iLeft) + 'px');
+                jqEditor.dialog('move', {left: window.scrollX + iLeft, top: window.scrollY + iTop});
+            });
+        })();
+JS;
+    }
+
+    /**
+     * {@inheritDoc}
+     * @see AbstractJqueryElement::buildJsDestroy()
+     */
+    public function buildJsDestroy() : string
+    {
+        if ($this->getUploadEditorElement() === null) {
+            return parent::buildJsDestroy();
+        }
+
+        return parent::buildJsDestroy() . <<<JS
+        (function() {
+            const jqGallery = $('#{$this->getIdOfSlick()}');
+            const jqEditor = jqGallery.data('_exfGalleryEditor');
+            if (jqEditor?.data('dialog')) {
+                jqGallery.removeData('_exfGalleryEditor');
+                jqEditor.dialog('destroy');
+            }
+        })();
 JS;
     }
     

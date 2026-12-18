@@ -1,10 +1,11 @@
 # Markdown Widgets
 
-jEasyUI uses Markian directly for Markdown inputs and displays. There is no backend selector or Toast UI fallback. UI5 and other facades are unaffected: Core's legacy `ToastUIEditorTrait` remains unchanged for those consumers.
+jEasyUI use Markian directly for Markdown inputs and displays.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `LIBS.MARKIAN.EDITOR.JS` / `.CSS` | `axenox/markian/dist/markian.min.js` / `markian.css` | Prebuilt editor assets. |
+| `LIBS.MARKIAN.TRANSLATIONS` | `axenox/markian/Translations/` | Vendor-relative editor JSON dictionary directory. |
 | `LIBS.MARKIAN.MARKDOWN.CSS` | `npm-asset/github-markdown-css/github-markdown-light.css` | Explicit editor content CSS, including AJAX-evaluated startup. |
 | `LIBS.MARKIAN.MARKDOWN.CSS_CLASSES` | `["markdown-body"]` | Additional editor document-wrapper classes; controls are not given these classes. |
 | `LIBS.MARKDOWN.CSS` | `npm-asset/github-markdown-css/github-markdown-light.css` | Original display-widget content stylesheet, passed to the viewer. |
@@ -14,11 +15,18 @@ jEasyUI uses Markian directly for Markdown inputs and displays. There is no back
 | `LIBS.MARKIAN.CODE.LANGUAGES` | `axenox/markian/dist/extensions/languages/` | Explicit lazy grammar base, resolved through the facade asset resolver for AJAX-evaluated scripts. |
 | `LIBS.MARKIAN.MERMAID.JS` / `.CSS` | `axenox/markian/dist/extensions/mermaid.min.js` / `mermaid.css` | Optional editing extension. |
 | `LIBS.MARKIAN.VIEWER_MERMAID.JS` / `.CSS` | `axenox/markian/dist/extensions/viewer-mermaid.min.js` / `viewer-mermaid.css` | Optional rendering-only adapter. |
-| `LIBS.MERMAID.JS` | Core Mermaid script URL | Passed as the Mermaid `source` string; no duplicated version setting is needed. |
+| `LIBS.PELE.JS` | `npm-asset/pele/dist/pele.global.js` | Pele-only runtime, passed as the Mermaid extension's `source` string. |
 
-Install the declared `axenox/markian` Composer dependency alongside a Core containing `MarkianTrait`. There is no npm/build step on the PHP host. Source URLs use the facade asset resolver, including installation subdirectories. The former bundled Toast UI Editor assets and their dependency inventory entry have been removed; this facade ships only the libraries it uses itself.
+Install the declared `axenox/markian` and `npm-asset/pele` Composer dependencies alongside a Core containing `MarkianTrait`. There is no npm/build step on the PHP host. Source URLs use the facade asset resolver, including installation subdirectories. Markian uses Pele only; custom runtime overrides must now set `LIBS.PELE.JS`, not `LIBS.MERMAID.JS`. Existing `mermaid` fences and widget flags remain unchanged. The former bundled Toast UI Editor assets and their dependency inventory entry have been removed; this facade ships only the libraries it uses itself.
 
 ## Input Widgets
+
+Editor labels, menus and Help use the current session language. `LocaleDataType`
+reduces the session locale to its language, so `de_DE` loads only `de.json` when
+the file exists. English is embedded and is never requested; it remains
+the fallback for unavailable translations; selected file loading errors reject
+readiness. A locale change requires a new editor instance. Viewer content and
+saved Markdown are not translated.
 
 `EuiInputMarkdown` uses Markian without an opt-in setting. All inputs request visual startup, regardless of legacy `editor_mode`. Unsupported visual Markdown can still fall back to source mode under the library's preservation policy. Configured mentions support suggestions and compact chips in Visual mode. Stencil insertion controls remain unfinished and emit a console warning; they never switch editors.
 
@@ -30,7 +38,7 @@ Dropdowns and the image, link and search popups use the same scoped theme: nativ
 
 The additive Core trait supplies safe source encoding, value access, replacement/reset and asset declarations. The Core browser bridge keeps a stable facade root around Markian's inner mount. It queues pre-readiness prefill and disabled updates, suppresses host-load change echoes, reads complete active drafts, and treats identical projected values as no-ops. A different host value explicitly discards pending drafts and resets history: only use it for an intentional record load/reset. Failed visual imports leave the old value intact and report an error.
 
-Inputs retain jEasyUI live references, conditional disabled/required settings and framework data-type validation. Validation sets `aria-invalid` and its message on the Markian root. Disabled/read-only inputs remain editors with selection, search, copying and navigation. Runtime enabling does not discard drafts. Layout changes remeasure the visible editor through `ResizeObserver`; dialog destruction and DOM removal dispose owned instances and observers.
+Inputs retain jEasyUI live references, conditional disabled/required settings and framework data-type validation. Validation sets `aria-invalid` and its message on the Markian root. Disabled/read-only inputs remain editors with selection, search, copying and navigation. Runtime enabling does not discard drafts. Layout changes remeasure the visible editor through `ResizeObserver`; dialog destruction and DOM removal dispose owned instances and observers. jEasyUI elements look up the handle through `_exfMarkian` on every access, so they need no detach callback; see the [Markian adapter lifecycle](https://github.com/exface/core/blob/1.x-dev/Docs/developer_docs/Facades/Common_JS_libraries/Markian_adapter_lifecycle.md) for details and for elements that keep their own handle reference.
 
 `allow_images: false` removes only the `image` toolbar item through Markian's recursive toolbar registry API, preserving default and custom menus, and rejects raster paste/drop callbacks. Existing image source is preserved, not regex-stripped. This pilot does **not** prevent manually entered image Markdown in Source or pasted textual Markdown; strict source-level image permission enforcement remains a W9 gate. It is not a server authorization boundary.
 
@@ -104,6 +112,8 @@ Chip activation opens suggestions filtered by the complete tag body, including t
 `EuiMarkdown` and its `EuiDisplayMarkdown` subclass pass Markdown directly to `MarkianViewer`, never through the widget's PHP `getHtml()` converter or the display data-type HTML formatter. Getters return source, setters replace the viewer document, and explicit empty values clear output. The viewer sanitizes HTML and URLs and keeps tasks nonmutating. Unknown comments remain in source but are invisible in output.
 
 Displays retain the original GitHub light stylesheet selected by `LIBS.MARKDOWN.CSS`. Both inputs and displays use Markian's `markdownCssClasses: ["markdown-body"]` on their document wrappers, not on toolbars. Explicit `markdownCssUrls` replaces Markian's built-in content theme, so inline code, headings and tables receive the host stylesheet consistently after Preview switches and value updates. jEasyUI keeps display backgrounds transparent and tables full-width.
+
+Bounded Markdown displays scroll inside their own widget whenever content overflows. Unlike short display fields, they do not reveal overflow outside their widget on hover or keyboard focus. Moving onto the scrollbar must not change the document width or make surrounding panels scroll.
 
 `Markdown.base_url` becomes a render-time document base. Its popup/new-tab link options remain host callbacks; same-document anchors stay local. `DisplayMarkdown` does not require these `Markdown`-specific properties. Data-type newline settings control softbreak rendering. Mermaid uses the optional viewer adapter with the Core runtime URL as `source`; Markian checks for `initialize()` and `render()` at runtime. There is no version setting or old `asset` fallback. It never globally scans or reconfigures other widgets. Display-only pages load no editor bundle.
 

@@ -1209,12 +1209,7 @@ JS;
             return $this->sortableAttributes;
         }
 
-        $attrs = [];
-        foreach ($this->getWidget()->getSortableAttributes() as $title => $alias) {
-            $attrs[$alias] = $title;
-        }
-        
-        $this->sortableAttributes = $attrs;
+        $this->sortableAttributes = $this->getWidget()->getSortableAttributes();
         return $this->sortableAttributes;
     }
     
@@ -1235,16 +1230,15 @@ JS;
 
         $obj = $this->getWidget()->getDataWidget()->getMetaObject();
         $fields = [];
-        foreach ($this->getWidget()->getFilterableAttributes() as $title => $alias) {
-            $fields[$title] = [
+        foreach ($this->getWidget()->getFilterableAttributes() as $alias => $title) {
+            $fields[] = [
                 'expression' => $alias,
                 'caption' => $title,
                 'data_type' => $obj->getAttribute($alias)->getDataType()
             ];
         }
         
-        ksort($fields);
-        $this->searchableFields = array_values($fields);
+        $this->searchableFields = $fields;
         return $this->searchableFields;
     }
     

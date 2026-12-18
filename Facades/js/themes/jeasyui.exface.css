@@ -28,6 +28,7 @@ ul.nav_menu li.active a.current {color: white; background: #6caef5}
 }
 
 .exf-hidden {display: none;}
+.tabs li.exf-hidden {display: none;}
 
 /* Font awsome */
 .fa {padding: 1px;}
@@ -65,7 +66,7 @@ ul.nav_menu li.active a.current {color: white; background: #6caef5}
 .dialog-button .exf-toolbar {padding: 0; display: flow-root;}
 
 /* Inputs */
-.exf-inputtext, .exf-input-markdown, .exf-commentsfeed {--exf-input-focus-color: #0e2d5f;}
+.exf-inputtext, .exf-input-markdown, .exf-commentsfeed, .slick-carousel {--exf-input-focus-color: #0e2d5f;}
 .exf-inputtext textarea {border-radius: 0;}
 .exf-input-markdown .markian:focus-within {border-color: var(--markian-line);}
 .exf-input-markdown .markian:focus-within,
@@ -80,7 +81,14 @@ ul.nav_menu li.active a.current {color: white; background: #6caef5}
 .exf-inline-display .exf-labeled-item {text-align: left; font-weight: bold; padding-left: 3px;}
 .exf-display *, .exf-inline-group * {text-align: initial;}
 .exf-display > label, .exf-display > .exf-labeled-item {vertical-align: top}
-.exf-display {overflow-y: auto}
+.exf-display {overflow: hidden;}
+.exf-display:not(.exf-markdown):hover, .exf-display:not(.exf-markdown):focus-within {overflow: visible; position: relative; z-index: 1;}
+.exf-widget-group:has(.exf-display:not(.exf-markdown):is(:hover, :focus-within)),
+.panel:has(> .exf-widget-group .exf-display:not(.exf-markdown):is(:hover, :focus-within)) {overflow: visible !important; z-index: 1;}
+.exf-display.exf-markdown {overflow: auto;}
+@media (hover: none) {
+    .exf-display {overflow: auto;}
+}
 .numberbox input {text-align: right;}
 fieldset.exface_inputgroup {border-color: #95B8E7; border-width: 1px 0 0 0; padding: 10px 0; margin: 15px 0 0 0;}
 fieldset.exface_inputgroup legend {color: #404040; font-weight: bold; padding: 0 6px; margin: 0 10px;}
@@ -293,11 +301,13 @@ div.messager-body{overflow-y: auto;}
 .exf-input-markdown .markian-panel button:focus-visible {outline: 1px dotted var(--exf-markian-accent); outline-offset: -2px;}
 .exf-input-markdown .markian-panel button:disabled {opacity: .5; cursor: default;}
 /* github-markdown-css 5.x paints .markdown-body white - keep the background of the surrounding panel */
-.markdown-body {font-size: 14px !important; background-color: transparent;}
+.markdown-body,
+deep-chat.exf-aichat::part(markdown-body) {font-size: 14px !important; background-color: transparent;}
 .exf-markdown .markian-viewer, .exf-markdown .markdown-body {background-color: transparent;}
 .easyui-dialog > .markdown-body {padding: 20px 10px 10px 10px}
 .exf-markdown.markdown-body table > thead > tr,
-.exf-markdown .markdown-body table > thead > tr {background-color: #f2f2f2;}
+.exf-markdown .markdown-body table > thead > tr,
+deep-chat.exf-aichat::part(markdown-table-heading) {background-color: #f2f2f2;}
 /* github-markdown-css 5.x sizes tables to their content (width: max-content) - keep them full width */
 .exf-markdown.markdown-body table,
 .exf-markdown .markdown-body table {display: table; width: 100%;}
@@ -345,6 +355,10 @@ pre.sf-dump .sf-dump-private, pre.sf-dump .sf-dump-public, pre.sf-dump .sf-dump-
 .exf-tile-icon > .exf-svg-icon {display: inline-block; width: 31px; fill: rgba(0, 0, 0, 0.15)}
 
 /* Slick carousel: ImageGallery */
+.slick-carousel {
+    --exf-gallery-focus-outline: 1px solid var(--exf-input-focus-color);
+    --exf-gallery-focus-offset: -1px;
+}
 .slick-carousel.horizontal .slick-list {padding: 10px; box-sizing: border-box;}
 .slick-carousel.horizontal .slick-list, 
 .slick-carousel.horizontal .slick-track, 
@@ -354,7 +368,6 @@ pre.sf-dump .sf-dump-private, pre.sf-dump .sf-dump-public, pre.sf-dump .sf-dump-
 .slick-carousel.horizontal .slick-prev.slick-arrow {left: 5px; z-index: 1;}
 .slick-carousel.horizontal .slick-next.slick-arrow {right: 5px; z-index: 1;}
 .slick-carousel.horizontal .slick-arrow:before {color: #404040}
-.slick-carousel .slick-slide.selected {border: 5px solid #9cc8f7}
 .slick-lightbox .slick-prev.slick-arrow {z-index: 1}
 .imagecarousel-file {height: 100%; width: 150px; position: relative; background-color: #f5f5f5; cursor: pointer;}
 .imagecarousel-file > i {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 200%}
@@ -606,6 +619,23 @@ table.jexcel .jdropdown-default.jdropdown-focus .jdropdown-header {
 .layout-split-south {border-color: transparent !important}
 .layout-panel > .exf-splitpanel {border: 0}
 .layout-split-north > .panel-body, .layout-panel-center > .panel-body {border-width: 0;}
+/* Let chat panes shrink below the inline minimum widths of the input wrapper and sizing element. */
+.exf-splitpanel > .exf-inputcustom:has(.deep-chat-wrapper),
+.exf-splitpanel > .exf-inputcustom:has(.deep-chat-wrapper) + [id$="_sizer"] {
+    min-width: 0 !important;
+}
+
+.exf-inputcustom-panel {
+    display: flex;
+    flex-direction: column;
+}
+.exf-inputcustom-panel > .datagrid-toolbar {
+    flex: none;
+}
+.exf-inputcustom-content {
+    flex: 1;
+    min-height: 0;
+}
 
 .easyui-dialog {border-width: 0 !important}
 .easyui-dialog + .exf-dialog-footer {border-left-width: 0; border-right-width: 0; border-bottom-width: 0;}
@@ -689,3 +719,7 @@ iframe {border: 0}
 
 /* AIChat, DeepChat */
 .exf-inputcustom > deep-chat {border-color: transparent !important;}
+/* Keep the chat fitted below the toolbar, even after its resize script sets a pixel height. */
+.exf-inputcustom-panel > .exf-inputcustom-content > .deep-chat-wrapper > deep-chat {
+    height: 100% !important;
+}

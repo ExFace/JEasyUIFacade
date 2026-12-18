@@ -65,6 +65,19 @@ JS;
     {
         return $this->buildJsDataSetter($dataJs);
     }
+
+    /**
+     * Remembers the current rows before the data is reloaded if the spreadsheet merges unsaved user data.
+     * 
+     * See `lazy_loading_merges_user_data` of the `DataSpreadSheet`.
+     * 
+     * {@inheritDoc}
+     * @see EuiDataElementTrait::buildJsDataLoaderParams()
+     */
+    protected function buildJsDataLoaderParams(string $oLoadParamsJs) : string
+    {
+        return $this->buildJsUserInputRemember();
+    }
     
     /**
      * 

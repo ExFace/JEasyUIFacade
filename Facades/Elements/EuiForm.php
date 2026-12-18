@@ -2,6 +2,7 @@
 namespace exface\JEasyUIFacade\Facades\Elements;
 
 use exface\Core\Facades\AbstractAjaxFacade\Elements\JqueryToolbarsTrait;
+use exface\Core\Interfaces\Widgets\iHaveFooter;
 
 /**
  * The Form widget is just another panel in jEasyUI.
@@ -31,7 +32,7 @@ class EuiForm extends EuiPanel
     protected function buildHtmlFooter()
     {
         $output = '';
-        if ($this->getWidget()->hasButtons()) {
+        if ($this->hasFooter()) {
             $output = <<<HTML
 
 				<div id="{$this->getFooterId()}" class="exf-form-footer">
@@ -43,12 +44,13 @@ HTML;
         return $output;
     }
 
+    /**
+     * Whether to render and attach the form's own footer.
+     */
     protected function hasFooter()
     {
-        if ($this->getWidget()->hasButtons()) {
-            return true;
-        }
-        return false;
+        $widget = $this->getWidget();
+        return $widget->hasButtons() && !($widget instanceof iHaveFooter && $widget->getHideFooter());
     }
 
     protected function getFooterId()
@@ -86,7 +88,7 @@ HTML;
     {
         $defaultBtn = $this->getWidget()->getButtonWithPrimaryAction();
         
-        if ($defaultBtn === null) {
+        if (!$this->hasFooter() || $defaultBtn === null) {
             return '';
         }
         

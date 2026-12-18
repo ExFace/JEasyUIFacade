@@ -2,6 +2,10 @@
 
 namespace exface\JEasyUIFacade\Facades\Elements;
 
+use exface\Core\Factories\WidgetLinkFactory;
+
+use exface\Core\Interfaces\Widgets\WidgetLinkCoordinateInterface;
+
 use exface\Core\Interfaces\DataTypes\EnumDataTypeInterface;
 use exface\Core\Widgets\InputSelect;
 
@@ -38,7 +42,7 @@ class EuiInputSelect extends EuiInput
         $selected_cnt = count($selected_vals);
         $multiselect = $this->getWidget()->getMultiSelect();
         $widgetValue = $this->getWidget()->getValueWithDefaults();
-        foreach ($widget->getSelectableOptions() as $value => $text) {
+        foreach ($this->getSelectableOptions() as $value => $text) {
             if ($multiselect === true && $selected_cnt > 1 && $value !== '' && !is_null($value)) {
                 $selected = in_array($value, $selected_vals);
             } else {
@@ -46,6 +50,13 @@ class EuiInputSelect extends EuiInput
             }
             $options .= '
 					<option value="' . $value . '"' . ($selected ? ' selected="selected"' : '') . '>' . $text . '</option>';
+        }
+        
+        // Show a current value, that is not among the selectable options (hidden in the panel, see buildJsOptionHiddenFallback())
+        $fallbackValue = $this->getFallbackValue();
+        if ($fallbackValue !== null) {
+            $options .= '
+					<option value="' . htmlspecialchars($fallbackValue) . '" selected="selected">' . htmlspecialchars($this->getFallbackText($fallbackValue)) . '</option>';
         }
 
         $output = '	<select style="height: 100%; width: 100%;"
@@ -91,8 +102,10 @@ JS;
      *
      * @see \exface\Core\Facades\AbstractAjaxFacade\Elements\AbstractJqueryElement::buildJsValueGetter()
      */
-    public function buildJsValueGetter()
+    public function buildJsValueGetter(string|WidgetLinkCoordinateInterface|null $coord = null): string
     {
+        $coord = WidgetLinkFactory::createCoordinateFromAnything($coord);
+        $this->validateValueGetterCoordinate($coord);
         if ($this->getWidget()->getMultiSelect()) {
             $value_getter = <<<JS
 return $("#{$this->getId()}").{$this->getElementType()}("getValues").join();
@@ -137,9 +150,82 @@ JS;
             {$this->buildJsOptionMultiple()}
             {$this->buildJsOptionHeight()}
             {$this->buildJsOptionValue()}
+            {$this->buildJsOptionHiddenFallback()}
             
 JS;
         return rtrim(trim($options), ",");
+    }
+    
+    /**
+     * Returns the current value of a single-select if it is not among the selectable options (NULL otherwise)
+     * 
+     * @return string|NULL
+     */
+    protected function getFallbackValue() : ?string
+    {
+        $widget = $this->getWidget();
+        if ($widget->getMultiSelect()) {
+            return null;
+        }
+        $val = $widget->getValueWithDefaults();
+        if ($val === null || $val === '' || is_array($val) || is_bool($val)) {
+            return null;
+        }
+        $val = (string) $val;
+        foreach (array_keys($this->getSelectableOptions()) as $key) {
+            if (strcasecmp($val, (string) $key) === 0) {
+                return null;
+            }
+        }
+        return $val;
+    }
+    
+    /**
+     * Returns the options to render - override to customize them for the current context
+     * 
+     * @return array
+     */
+    protected function getSelectableOptions() : array
+    {
+        return $this->getWidget()->getSelectableOptions();
+    }
+    
+    /**
+     * Returns the label of a value from the enum data type or the value itself if there is no label
+     * 
+     * @param string $value
+     * @return string
+     */
+    protected function getFallbackText(string $value) : string
+    {
+        $dataType = $this->getWidget()->getValueDataType();
+        if ($dataType instanceof EnumDataTypeInterface) {
+            $label = $dataType->getLabels()[$value] ?? null;
+            if ($label !== null && $label !== '') {
+                return (string) $label;
+            }
+        }
+        return $value;
+    }
+    
+    /**
+     * Hides the fallback option in the drop-down panel, so it is displayed, but cannot be selected
+     * 
+     * @return string
+     */
+    protected function buildJsOptionHiddenFallback() : string
+    {
+        $fallbackValue = $this->getFallbackValue();
+        if ($fallbackValue === null) {
+            return '';
+        }
+        $valueJs = json_encode($fallbackValue);
+        return <<<JS
+            , onShowPanel: function() {
+                var jqSelf = $(this);
+                jqSelf.{$this->getElementType()}('options').finder.getEl(this, {$valueJs}).hide();
+            }
+JS;
     }
     
     protected function buildJsOptionFormatter() : string

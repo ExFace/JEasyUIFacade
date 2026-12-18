@@ -21,9 +21,9 @@
     "require": {
         "exface/core": "^1.0",
         "axenox/markian": "^0.1.0||^1.0",
+        "npm-asset/pele": "^1.13",
+        "npm-asset/svg-pan-zoom": "^3.6.2",
         "bower-asset/masonry": "^4",
-        "bower-asset/blueimp-file-upload": "^9.12",
-        "bower-asset/paste.js": "^0.0.15",
         "bower-asset/font-awesome": "^4.7",        
         "bower-asset/jquery-comments": "^1.5",
         "bower-asset/jquery": "^2||^3",
@@ -34,7 +34,6 @@
         "npm-asset/jsoneditor": "^7.0||^8.0||^9.0||^10",
         "npm-asset/picomodal": "^3.0",
         "npm-asset/jquery-prettytextdiff": "^1.0.3",
-        "npm-asset/blueimp-load-image": "^2.6",
         "npm-asset/github-markdown-css": "^5.9",
         "npm-asset/jquery.terminal": "^2.5",
         "npm-asset/jspreadsheet-ce": "^4.10",
@@ -62,7 +61,7 @@
         "npm-asset/dexie": "^4.4.6"
     },
     "suggest": {
-        "bower-asset/jeasyui": "Free (GPL) version of jEasyUI up-to 1.4.3. Otherwise provide your own!"
+        "bower-asset/jeasyui": "Free version of jEasyUI (GPL up-to 1.4.3, proprietary freeware license later). Otherwise provide your own!"
     },
     "extra": {
         "app": {

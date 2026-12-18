@@ -104,7 +104,7 @@
     "LIBS.JEASYUI.EXTENSIONS.TREEGRID_DND": "exface/jeasyuifacade/Facades/js/jeasyui/extensions/treegrid-dnd/treegrid-dnd.js",
     "LIBS.JEASYUI.EXTENSIONS.CONDITIONBUILDER": "exface/jeasyuifacade/Facades/js/jeasyui/extensions/conditionbuilder/jquery.conditionbuilder.js",
     "LIBS.JEASYUI.EXTENSIONS.SORTERBUILDER": "exface/jeasyuifacade/Facades/js/jeasyui/extensions/sorterbuilder/jquery.sorterbuilder.js",
-    "LIBS.JEASYUI.PATCHES": "exface/jeasyuifacade/Facades/js/jquery.easyui.patch.1.43.js",
+    "LIBS.JEASYUI.PATCHES": "",
 	"LIBS.JEASYUI.FACADE_ADDONS.JS": "exface/jeasyuifacade/Facades/js/jeasyui.facade.js",
 	
 	"LIBS.JEXCEL.JS": "npm-asset/jspreadsheet-ce/dist/index.js",
@@ -118,6 +118,10 @@
 	"LIBS.JSONEDITOR.JS": "npm-asset/jsoneditor/dist/jsoneditor.min.js",
 	"LIBS.JSONEDITOR.CSS": "npm-asset/jsoneditor/dist/jsoneditor.min.css",
 	"LIBS.JSONEDITOR.PICOMODAL": "npm-asset/picomodal/src/picoModal.js",
+	"LIBS.NODEEDITOR.X6.JS": "npm-asset/antv--x6/dist/x6.min.js",
+	"LIBS.NODEEDITOR.DAGRE.JS": "npm-asset/dagrejs--dagre/dist/dagre.min.js",
+	"LIBS.NODEEDITOR.JS": "exface/core/Facades/AbstractAjaxFacade/js/nodeEditor/exfNodeEditor.js",
+	"LIBS.NODEEDITOR.CSS": "exface/core/Facades/AbstractAjaxFacade/js/nodeEditor/exfNodeEditor.css",
 	
 	"LIBS.LEAFLET.CSS": "npm-asset/leaflet/dist/leaflet.css",
 	"LIBS.LEAFLET.JS": "npm-asset/leaflet/dist/leaflet.js",
@@ -138,8 +142,8 @@
 	
  	"LIBS.MARKDOWN.CSS": "npm-asset/github-markdown-css/github-markdown-light.css",
  	
- 	"LIBS.MERMAID.JS": "exface/core/Facades/AbstractAjaxFacade/js/mermaid/mermaid.min.js",
-	"LIBS.PANZOOM.JS": "exface/core/Facades/AbstractAjaxFacade/js/svg-pan-zoom.min.js",
+	"LIBS.PELE.JS": "npm-asset/pele/dist/pele.global.js",
+	"LIBS.PANZOOM.JS": "npm-asset/svg-pan-zoom/dist/svg-pan-zoom.min.js",
 	
 	"LIBS.MASONRY": "bower-asset/masonry/dist/masonry.pkgd.min.js",
 	"LIBS.MOMENT.JS": "npm-asset/moment/min/moment.min.js",
@@ -161,6 +165,7 @@
 
 	"LIBS.MARKIAN.EDITOR.JS": "axenox/markian/dist/markian.min.js",
 	"LIBS.MARKIAN.EDITOR.CSS": "axenox/markian/dist/markian.css",
+	"LIBS.MARKIAN.TRANSLATIONS": "axenox/markian/Translations/",
 	"LIBS.MARKIAN.MARKDOWN.CSS": "npm-asset/github-markdown-css/github-markdown-light.css",
 	"LIBS.MARKIAN.MARKDOWN.CSS_CLASSES": ["markdown-body"],
 	"LIBS.MARKIAN.VIEWER.JS": "axenox/markian/dist/markian-viewer.min.js",
@@ -176,7 +181,7 @@
 	"LIBS.CODEMIRROR.JS": "npm-asset/codemirror/lib/codemirror.js",
 	"LIBS.CODEMIRROR.CSS": "npm-asset/codemirror/lib/codemirror.css",
     
-  "LIBS.ECHARTS.ECHARTS_JS": "exface/core/Facades/AbstractAjaxFacade/js/echarts/echarts.custom.min.js",
+  	"LIBS.ECHARTS.ECHARTS_JS": "exface/core/Facades/AbstractAjaxFacade/js/echarts/echarts.custom.min.js",
 	"LIBS.TINYCOLOR.JS": "npm-asset/tinycolor2/dist/tinycolor-min.js",
 	"LIBS.TINYGRADIENT.JS": "npm-asset/tinygradient/browser.js",
 
